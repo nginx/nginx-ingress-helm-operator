@@ -173,6 +173,25 @@ jobs:
           # Verify all pods are ready in nginx-ingress namespace
           kubectl wait --for=condition=Ready --timeout=300s pod --all -n nginx-ingress
 
+      - name: Verify NginxIngress Install Modes
+        run: |
+          resource=nginxingresses.charts.nginx.org/my-nginx-ingress
+          kubectl patch "$resource" -n nginx-ingress --type=merge \
+            -p '{"spec":{"installMode":"full","controller":{"replicaCount":2}}}'
+          # The deployment is already Available. Wait for the new replica count to verify reconciliation.
+          kubectl wait --for=jsonpath='{.status.availableReplicas}'=2 --timeout=300s \
+            "deployment/$DEPLOYMENT_NAME" -n nginx-ingress
+
+          for mode in tenant platform; do
+            if output=$(kubectl patch "$resource" -n nginx-ingress --type=merge --dry-run=server \
+              -p "{\"spec\":{\"installMode\":\"$mode\"}}" 2>&1); then
+              echo "::error::The API accepted spec.installMode: $mode."
+              exit 1
+            fi
+            echo "$output"
+            grep -Fq "spec.installMode: Unsupported value: \"$mode\"" <<< "$output"
+          done
+
       - name: Verify NGINX Configuration
         run: |
           echo "Testing NGINX configuration for deployment: $DEPLOYMENT_NAME"
