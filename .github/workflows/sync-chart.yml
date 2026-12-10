@@ -71,13 +71,27 @@ jobs:
           rm -f nginx-ingress/templates/clusterrole.yaml
           rm -f nginx-ingress/templates/controller-role.yaml
           rm -f nginx-ingress/templates/controller-rolebinding.yaml
-          sed -i '14s/name: {{ include "nginx-ingress.fullname" . }}/name: nginx-ingress-operator-nginx-ingress-admin/' nginx-ingress/templates/clusterrolebinding.yaml
+          sed -i '/^roleRef:$/,/^[^[:space:]]/s/^  name: .*/  name: nginx-ingress-operator-nginx-ingress-admin/' nginx-ingress/templates/clusterrolebinding.yaml
 
           # Helm only reads values.schema.json, so the chart must not need anything outside of it
           if grep -nE '"\$ref"[[:space:]]*:[[:space:]]*"[^#]' nginx-ingress/values.schema.json; then
             echo "::error::values.schema.json has a remote \$ref. Use a NGINX Ingress Controller chart with a self-contained schema."
             exit 1
           fi
+
+          # Check the rendered binding because sed can succeed without changing it.
+          binding=$(helm template sync-check nginx-ingress \
+            --show-only templates/clusterrolebinding.yaml \
+            --set installMode=full --set rbac.create=true \
+            --set controller.serviceAccount.name=nginx-ingress)
+          yq -e '
+            .kind == "ClusterRoleBinding" and
+            .metadata.name == "sync-check-nginx-ingress" and
+            .subjects[0].kind == "ServiceAccount" and
+            .subjects[0].name == "nginx-ingress" and
+            .roleRef.kind == "ClusterRole" and
+            .roleRef.name == "nginx-ingress-operator-nginx-ingress-admin"
+          ' <<< "$binding"
 
           new_nic_version=$(yq e '.appVersion' nginx-ingress/Chart.yaml)
           echo "New NIC version: $new_nic_version"

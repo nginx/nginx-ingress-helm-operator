@@ -7,7 +7,16 @@ With this Custom Resource, the NGINX Ingress Operator will be able to deploy and
 
 There are several fields to configure the deployment of an Ingress Controller.
 
- The following example shows the usage of all fields (required and optional):
+The operator supports only the `full` install mode. You can omit `spec.installMode` or set it to `full`.
+The Kubernetes API rejects `platform` and `tenant` on a `NginxIngress` resource.
+Use `controller.watchNamespace` to limit which namespaces the controller watches; this does not change its RBAC permissions.
+
+For a split installation, [install the `nginx-ingress` chart directly with Helm](https://docs.nginx.com/nginx-ingress-controller/install/helm/).
+Have a cluster admin apply the CRDs and platform prerequisites, then use `installMode: platform` for the platform
+release and `installMode: tenant` for the tenant release. Pass `--skip-crds` for both releases whenever Helm may
+create the release, including with `helm upgrade --install`.
+
+The following example shows how to configure the Ingress Controller:
 
 ```yaml
 apiVersion: charts.nginx.org/v1alpha1

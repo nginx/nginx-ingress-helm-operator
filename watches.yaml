@@ -4,6 +4,7 @@
   kind: NginxIngress
   chart: helm-charts/nginx-ingress
   overrideValues:
+    installMode: full
     controller.serviceAccount.name: nginx-ingress
     controller.defaultTLS.cert: ""
     controller.defaultTLS.key: ""

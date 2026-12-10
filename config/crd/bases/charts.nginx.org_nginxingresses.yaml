@@ -31,6 +31,14 @@ spec:
             type: object
           spec:
             description: Spec defines the desired state of NginxIngress
+            properties:
+              installMode:
+                description: InstallMode selects the chart installation mode. The
+                  operator supports only "full" (the default when omitted); use direct
+                  Helm installs for "platform" and "tenant" modes.
+                enum:
+                - full
+                type: string
             type: object
             x-kubernetes-preserve-unknown-fields: true
           status:
